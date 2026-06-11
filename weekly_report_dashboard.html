@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nakwol I – 1st Week of June 2026 Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f0f4f8; --surface: #fff; --surface2: #f6f8fa;
+    --border: #e1e8f0; --text: #1a2332; --muted: #6b7a8d;
+    --green: #1a7f3c; --green-bg: #d6f5e3; --green-mid: #2da05a;
+    --yellow: #a16207; --yellow-bg: #fef9c3;
+    --blue: #1d5fad; --blue-bg: #dbeafe; --blue-mid: #2563eb;
+    --red: #b91c1c; --red-bg: #fee2e2;
+    --purple: #6d28d9; --purple-bg: #ede9fe;
+    --shadow: 0 1px 4px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.04);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;}
+
+  /* HEADER */
+  .header{background:linear-gradient(135deg,#1d4ed8,#1e40af 50%,#1d3b8a);padding:22px 32px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+  .header h1{font-size:21px;font-weight:700;color:#fff;}
+  .header .sub{color:#bfdbfe;margin-top:4px;font-size:13px;}
+  .badge{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;}
+  .badge-w{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.3);}
+  .badge-g{background:#d6f5e3;color:var(--green);}
+
+  /* LAYOUT */
+  .main{padding:22px 32px;display:flex;flex-direction:column;gap:22px;max-width:1500px;margin:0 auto;}
+  .section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:12px;padding-left:9px;border-left:3px solid var(--blue-mid);}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;box-shadow:var(--shadow);}
+  .card-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:7px;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media(max-width:820px){.two-col{grid-template-columns:1fr;}}
+
+  /* KPI */
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:13px;}
+  .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 14px;box-shadow:var(--shadow-sm);overflow:hidden;position:relative;}
+  .kpi-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:0 0 12px 12px;}
+  .kpi-card.c-green::after{background:var(--green-mid);}
+  .kpi-card.c-blue::after{background:var(--blue-mid);}
+  .kpi-card.c-yellow::after{background:#d97706;}
+  .kpi-card.c-purple::after{background:var(--purple);}
+  .kpi-label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px;font-weight:600;}
+  .kpi-val{font-size:28px;font-weight:800;line-height:1;}
+  .kpi-val.c-green{color:var(--green);} .kpi-val.c-blue{color:var(--blue-mid);} .kpi-val.c-yellow{color:#d97706;} .kpi-val.c-purple{color:var(--purple);}
+  .kpi-sub{font-size:11px;color:var(--muted);margin-top:5px;}
+  .kpi-bar-wrap{margin-top:9px;background:var(--bg);border-radius:4px;height:5px;overflow:hidden;}
+  .kpi-bar{height:100%;border-radius:4px;}
+  .kpi-bar.c-green{background:var(--green-mid);} .kpi-bar.c-blue{background:var(--blue-mid);} .kpi-bar.c-yellow{background:#d97706;} .kpi-bar.c-purple{background:var(--purple);}
+
+  /* S-CURVE */
+  .scurve-wrap{position:relative;height:320px;}
+
+  /* ─────────────────────────────────────────────────────
+     CONSTRUCTION PANEL  (dark theme)
+  ───────────────────────────────────────────────────── */
+  .const-panel{background:#08152a;border-radius:16px;padding:22px 24px 28px;border:1px solid #1a3a60;box-shadow:0 6px 32px rgba(0,0,0,.25);}
+  .const-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px;}
+  .const-title{color:#e2eaf8;font-size:15px;font-weight:700;}
+  .const-title span{color:#7aa3d0;font-weight:400;}
+  .const-tabs{display:flex;gap:8px;flex-wrap:wrap;}
+  .ctab{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid;cursor:pointer;transition:.2s;}
+  .ctab.active{background:#a8e050;color:#0a1f05;border-color:#a8e050;}
+  .ctab:not(.active){background:transparent;color:#7aa3d0;border-color:#2a4a70;}
+  .const-legend{display:flex;gap:18px;margin-bottom:14px;flex-wrap:wrap;}
+  .leg{display:flex;align-items:center;gap:6px;font-size:11px;color:#8aaccc;font-weight:600;}
+  .leg-sq{display:inline-block;width:14px;height:14px;border-radius:3px;}
+  .leg-plan{background:#162d4e;border:1px solid #2a4a70;}
+  .leg-prog{background:#00bcd4;}
+  .leg-done{background:#a8e050;}
+
+  /* Activity Grid */
+  .grid-scroll{overflow-x:auto;border-radius:10px;margin-bottom:22px;}
+  table.agrid{border-collapse:separate;border-spacing:2px;white-space:nowrap;}
+  table.agrid th,table.agrid td{font-size:10px;color:#8aaccc;}
+  .ag-rowlabel{text-align:right;padding:3px 8px 3px 4px;font-weight:700;color:#c8daf0;font-size:11px;white-space:nowrap;min-width:96px;}
+  .ag-stat{text-align:center;padding:3px 5px;font-weight:700;min-width:44px;}
+  .ag-stat-hd{background:#0e2040;border-radius:4px;padding:4px 5px;font-size:10px;color:#5a8ab0;}
+  .ag-prog{color:#a8e050;} .ag-rem{color:#d97706;} .ag-rate{color:#7dd3fc;}
+  .ag-wnum{text-align:center;width:16px;padding:2px 1px;color:#4a6a8a;font-size:9px;}
+  .ag-cell{padding:1px;}
+  .ag-cell div{width:14px;height:14px;border-radius:3px;}
+  .cell-done div{background:#a8e050;}
+  .cell-prog div{background:#00bcd4;}
+  .cell-plan div{background:#162d4e;background-image:repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(255,255,255,.05) 3px,rgba(255,255,255,.05) 4px);}
+
+  /* WTG Cards */
+  .wtg-cards-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;}
+  @media(max-width:1200px){.wtg-cards-grid{grid-template-columns:repeat(6,1fr);}}
+  @media(max-width:800px){.wtg-cards-grid{grid-template-columns:repeat(4,1fr);}}
+  .wtg-card{background:#0d1f38;border:1px solid #1e3a60;border-radius:10px;padding:8px 6px 10px;text-align:center;cursor:pointer;transition:border-color .2s,transform .15s;}
+  .wtg-card:hover{border-color:#a8e050;transform:translateY(-2px);}
+  .wtg-pct{font-size:13px;font-weight:800;margin-bottom:4px;}
+  .wtg-pct.p100{color:#a8e050;}
+  .wtg-pct.p50{color:#7dd3fc;}
+  .wtg-pct.p0{color:#4a6a8a;}
+  .wtg-svg-wrap{display:flex;justify-content:center;align-items:flex-end;height:110px;}
+  .wtg-name{font-size:11px;font-weight:700;color:#c8daf0;margin-top:6px;}
+  .wtg-stage{font-size:9.5px;color:#5a8ab0;margin-top:2px;}
+  .wtg-stage .s-done{color:#a8e050;}
+
+  /* PROGRESS ROWS */
+  .prog-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .prog-label{min-width:148px;font-size:12px;color:var(--muted);font-weight:500;}
+  .prog-track{flex:1;background:var(--bg);border-radius:6px;height:9px;overflow:hidden;}
+  .prog-fill{height:100%;border-radius:6px;}
+  .prog-pct{min-width:44px;text-align:right;font-size:12px;font-weight:700;}
+
+  /* WTG STATUS PILLS (for commissioning section) */
+  .wtg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:7px;}
+  .wtg-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 11px;display:flex;align-items:center;gap:8px;}
+  .wtg-num{font-weight:700;font-size:13px;min-width:44px;}
+  .wtg-vessel{font-size:11px;color:var(--muted);flex:1;}
+  .ws{font-size:10px;font-weight:700;padding:3px 9px;border-radius:10px;white-space:nowrap;}
+  .ws-op{background:var(--green-bg);color:var(--green);}
+  .ws-dyn{background:#e0f2fe;color:#0369a1;}
+  .ws-static{background:var(--blue-bg);color:var(--blue);}
+  .ws-wait{background:var(--yellow-bg);color:var(--yellow);}
+
+  /* CABLE TABLE */
+  .cable-table{width:100%;border-collapse:collapse;}
+  .cable-table th{font-size:11px;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:2px solid var(--border);font-weight:700;text-transform:uppercase;letter-spacing:.4px;}
+  .cable-table td{font-size:12px;padding:7px 8px;border-bottom:1px solid var(--bg);vertical-align:middle;}
+  .cable-table tr:last-child td{border-bottom:none;}
+  .cable-table tr:hover td{background:var(--surface2);}
+  .mb{background:var(--bg);border-radius:4px;height:7px;overflow:hidden;}
+  .mb div{height:100%;border-radius:4px;}
+
+  /* MARINE */
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+  .cal-dow{text-align:center;font-size:10px;font-weight:700;color:var(--muted);padding:3px 0;text-transform:uppercase;}
+  .cal-day{border:1px solid var(--border);border-radius:8px;padding:7px 5px;min-height:66px;background:var(--surface2);}
+  .cal-day.empty{background:transparent;border-color:transparent;}
+  .cal-day-num{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:3px;}
+  .cal-day-meta{font-size:9px;color:var(--muted);margin-top:3px;line-height:1.5;}
+  .cal-day.op{border-color:#86efac;background:#f0fdf4;}
+  .cal-day.noop{border-color:#fca5a5;background:#fff1f2;}
+  .cal-day.holiday{border-color:#fcd34d;background:#fffbeb;}
+  .cal-day-label{font-size:9px;margin-top:2px;font-weight:700;}
+
+  /* MANPOWER */
+  .mp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+  .mp-day{background:var(--surface2);border-radius:8px;padding:9px 4px;text-align:center;border:1px solid var(--border);}
+  .mp-date{font-size:10px;color:var(--muted);margin-bottom:3px;font-weight:600;}
+  .mp-num{font-size:20px;font-weight:800;color:var(--blue-mid);line-height:1;}
+  .mp-pct{font-size:9px;color:var(--muted);margin-top:2px;}
+
+  /* ICT */
+  .ict-item{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .ict-label{min-width:185px;font-size:12px;color:var(--text);font-weight:500;}
+  .ict-track{flex:1;background:var(--bg);border-radius:6px;height:9px;overflow:hidden;}
+  .ict-fill{height:100%;border-radius:6px;}
+  .ict-pct{min-width:38px;text-align:right;font-size:12px;font-weight:700;}
+  .ict-note{font-size:10px;color:#ef4444;margin:-8px 0 11px 195px;font-weight:500;}
+
+  /* FLEET */
+  .fleet-row{background:var(--surface2);border-radius:10px;padding:13px 16px;border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;}
+  .fleet-row:last-child{margin-bottom:0;}
+
+  /* FOOTER */
+  .footer{border-top:1px solid var(--border);padding:15px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:12px;background:var(--surface);}
+  .footer-names{display:flex;gap:18px;flex-wrap:wrap;}
+  .footer-role{display:flex;flex-direction:column;}
+  .footer-role span:first-child{font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:.5px;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <h1>⚡ Nakwol I — Weekly Progress Report</h1>
+    <div class="sub">1st Week of June 2026 · 1 June – 7 June 2026 · Internal Report</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="badge badge-w">📍 Offshore Wind Farm</span>
+    <span class="badge badge-g">🗓 As of 7 Jun 2026</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- KPI -->
+  <div>
+    <div class="section-title">Overall Progress at a Glance</div>
+    <div class="kpi-grid">
+      <div class="kpi-card c-green"><div class="kpi-label">MP / SQ / SB Installed</div><div class="kpi-val c-green">63<span style="font-size:16px;color:var(--muted);font-weight:500">/64</span></div><div class="kpi-sub">Monopile foundations</div><div class="kpi-bar-wrap"><div class="kpi-bar c-green" style="width:98.4%"></div></div></div>
+      <div class="kpi-card c-yellow"><div class="kpi-label">TP Installed</div><div class="kpi-val c-yellow">38<span style="font-size:16px;color:var(--muted);font-weight:500">/64</span></div><div class="kpi-sub">Transition Pieces</div><div class="kpi-bar-wrap"><div class="kpi-bar c-yellow" style="width:59.4%"></div></div></div>
+      <div class="kpi-card c-blue"><div class="kpi-label">WTG Pre-Assembly</div><div class="kpi-val c-blue">35<span style="font-size:16px;color:var(--muted);font-weight:500">/64</span></div><div class="kpi-sub">Sets completed</div><div class="kpi-bar-wrap"><div class="kpi-bar c-blue" style="width:54.7%"></div></div></div>
+      <div class="kpi-card c-green"><div class="kpi-label">WTG Installation</div><div class="kpi-val c-green">27<span style="font-size:16px;color:var(--muted);font-weight:500">/64</span></div><div class="kpi-sub">Turbines on-site</div><div class="kpi-bar-wrap"><div class="kpi-bar c-green" style="width:42.2%"></div></div></div>
+      <div class="kpi-card c-purple"><div class="kpi-label">WTG In Operation</div><div class="kpi-val c-purple">15<span style="font-size:16px;color:var(--muted);font-weight:500">/64</span></div><div class="kpi-sub">Ready to generate</div><div class="kpi-bar-wrap"><div class="kpi-bar c-purple" style="width:23.4%"></div></div></div>
+      <div class="kpi-card c-yellow"><div class="kpi-label">KESCO Inspection</div><div class="kpi-val c-yellow">24<span style="font-size:16px;color:var(--muted);font-weight:500">/64</span></div><div class="kpi-sub">Foundation approved</div><div class="kpi-bar-wrap"><div class="kpi-bar c-yellow" style="width:37.5%"></div></div></div>
+      <div class="kpi-card c-blue"><div class="kpi-label">Cable Burial</div><div class="kpi-val c-blue">47<span style="font-size:16px;color:var(--muted);font-weight:500">%</span></div><div class="kpi-sub">Overall progress</div><div class="kpi-bar-wrap"><div class="kpi-bar c-blue" style="width:47.4%"></div></div></div>
+      <div class="kpi-card c-green"><div class="kpi-label">Marine Operations</div><div class="kpi-val c-green">4<span style="font-size:16px;color:var(--muted);font-weight:500">/7d</span></div><div class="kpi-sub">Week operability</div><div class="kpi-bar-wrap"><div class="kpi-bar c-green" style="width:57.1%"></div></div></div>
+    </div>
+  </div>
+
+  <!-- S-CURVE -->
+  <div class="card">
+    <div class="card-title">📈 Project S-Curve — Planned vs. Actual Cumulative Progress (%)</div>
+    <div class="scurve-wrap"><canvas id="scurveChart"></canvas></div>
+    <div style="display:flex;gap:18px;justify-content:center;margin-top:12px;flex-wrap:wrap">
+      <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)"><span style="display:inline-block;width:26px;height:3px;background:#2563eb;border-radius:2px"></span>Planned</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)"><span style="display:inline-block;width:26px;height:3px;background:#16a34a;border-radius:2px"></span>Actual</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)"><span style="display:inline-block;width:26px;height:3px;background:#d97706;border-radius:2px;border-top:2px dashed #d97706"></span>Forecast</span>
+    </div>
+  </div>
+
+  <!-- ─── CONSTRUCTION STATUS PANEL ─── -->
+  <div class="const-panel">
+    <div class="const-header">
+      <div class="const-title">⚙ Construction Status <span>> WTG Construction</span></div>
+      <div class="const-tabs">
+        <button class="ctab active">✓ WTG Construction</button>
+        <button class="ctab">✓ Cable &amp; Other Construction</button>
+      </div>
+    </div>
+    <div class="const-legend">
+      <span class="leg"><span class="leg-sq leg-plan"></span>Planned</span>
+      <span class="leg"><span class="leg-sq leg-prog"></span>In Progress</span>
+      <span class="leg"><span class="leg-sq leg-done"></span>Completed</span>
+    </div>
+
+    <!-- Activity Grid -->
+    <div class="grid-scroll">
+      <div id="activityGrid"></div>
+    </div>
+
+    <!-- WTG Cards -->
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#5a8ab0;margin-bottom:12px;">All 64 Wind Turbines — Construction Progress</div>
+    <div class="wtg-cards-grid" id="wtgCards"></div>
+  </div>
+
+  <!-- FOUNDATION + ICT -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">🏗️ WTG Foundation Progress</div>
+      <div class="prog-row"><div class="prog-label">Monopile (MP)</div><div class="prog-track"><div class="prog-fill" style="width:98.4%;background:var(--green-mid)"></div></div><div class="prog-pct" style="color:var(--green)">63/64</div></div>
+      <div class="prog-row"><div class="prog-label">Scour Quilt (SQ)</div><div class="prog-track"><div class="prog-fill" style="width:98.4%;background:var(--green-mid)"></div></div><div class="prog-pct" style="color:var(--green)">63/64</div></div>
+      <div class="prog-row"><div class="prog-label">Stone Bag (SB)</div><div class="prog-track"><div class="prog-fill" style="width:98.4%;background:var(--green-mid)"></div></div><div class="prog-pct" style="color:var(--green)">63/64</div></div>
+      <div class="prog-row"><div class="prog-label">Transition Piece (TP)</div><div class="prog-track"><div class="prog-fill" style="width:59.4%;background:#d97706"></div></div><div class="prog-pct" style="color:var(--yellow)">38/64</div></div>
+      <div class="prog-row"><div class="prog-label">KESCO Inspection</div><div class="prog-track"><div class="prog-fill" style="width:37.5%;background:var(--blue-mid)"></div></div><div class="prog-pct" style="color:var(--blue)">24/64</div></div>
+      <div style="margin-top:18px">
+        <div class="card-title">🔧 WTG Pre-Assembly</div>
+        <div class="prog-row"><div class="prog-label">Pre-Assembly Done</div><div class="prog-track"><div class="prog-fill" style="width:54.7%;background:var(--blue-mid)"></div></div><div class="prog-pct" style="color:var(--blue)">35/64</div></div>
+        <div class="prog-row"><div class="prog-label">KESCO WTG Inspect</div><div class="prog-track"><div class="prog-fill" style="width:46.9%;background:var(--purple)"></div></div><div class="prog-pct" style="color:var(--purple)">30/64</div></div>
+        <div style="margin-top:12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px">
+          <div style="font-size:10.5px;color:var(--muted);margin-bottom:7px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Sets In Progress</div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:7px"><span style="font-size:11px;background:#f0fdf4;color:var(--green);padding:3px 8px;border-radius:6px;border:1px solid #86efac;font-weight:600">36th: Nacelle ✓ | Tower Elec 50%</span></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap"><span style="font-size:11px;background:#eff6ff;color:var(--blue);padding:3px 8px;border-radius:6px;border:1px solid #bfdbfe;font-weight:600">37th: Mech ✓ | Elec 0%</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">💻 ICT Works — BOP System</div>
+      <div class="ict-item"><div class="ict-label">Management BLDG Control</div><div class="ict-track"><div class="ict-fill" style="width:100%;background:var(--green-mid)"></div></div><div class="ict-pct" style="color:var(--green)">100%</div></div>
+      <div class="ict-item"><div class="ict-label">Virtualization</div><div class="ict-track"><div class="ict-fill" style="width:100%;background:var(--green-mid)"></div></div><div class="ict-pct" style="color:var(--green)">100%</div></div>
+      <div class="ict-item"><div class="ict-label">Information Security</div><div class="ict-track"><div class="ict-fill" style="width:100%;background:var(--green-mid)"></div></div><div class="ict-pct" style="color:var(--green)">100%</div></div>
+      <div class="ict-item"><div class="ict-label">EMS-RTU</div><div class="ict-track"><div class="ict-fill" style="width:100%;background:var(--green-mid)"></div></div><div class="ict-pct" style="color:var(--green)">100%</div></div>
+      <div class="ict-item"><div class="ict-label">Network</div><div class="ict-track"><div class="ict-fill" style="width:98%;background:var(--blue-mid)"></div></div><div class="ict-pct" style="color:var(--blue)">98%</div></div>
+      <div class="ict-note">⚠ Industrial switches pending at 16 offshore turbine locations</div>
+      <div class="ict-item"><div class="ict-label">Ship Monitoring System</div><div class="ict-track"><div class="ict-fill" style="width:99%;background:var(--blue-mid)"></div></div><div class="ict-pct" style="color:var(--blue)">99%</div></div>
+      <div class="ict-note">⚠ TP#63: TOD and RADAR not installed</div>
+      <div class="ict-item"><div class="ict-label">GIS Integrated Control</div><div class="ict-track"><div class="ict-fill" style="width:80%;background:#d97706"></div></div><div class="ict-pct" style="color:var(--yellow)">80%</div></div>
+      <div class="ict-note">⚠ Turbine, ICCP, SHM data not linked</div>
+      <div class="ict-item"><div class="ict-label">Submarine Cable Monitoring</div><div class="ict-track"><div class="ict-fill" style="width:50%;background:#ef4444"></div></div><div class="ict-pct" style="color:var(--red)">50%</div></div>
+      <div class="ict-note">⚠ Monitoring screen not implemented</div>
+      <div class="ict-item"><div class="ict-label">Bird/Nav/Army/UPS/Broadcast</div><div class="ict-track"><div class="ict-fill" style="width:100%;background:var(--green-mid)"></div></div><div class="ict-pct" style="color:var(--green)">100%</div></div>
+    </div>
+  </div>
+
+  <!-- SUBMARINE CABLE -->
+  <div>
+    <div class="section-title">Submarine Cable Laying & Burial Progress</div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">🔌 154 kV Main Lines (1200 SQ)</div>
+        <table class="cable-table">
+          <thead><tr><th>Line</th><th>Laying</th><th>Burial Progress</th><th>%</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Line 1 (South)</strong></td><td><span style="color:var(--green);font-weight:700">✓ Done</span></td><td><div class="mb"><div style="width:100%;background:var(--green-mid)"></div></div><div style="font-size:10px;color:var(--muted);margin-top:2px">26,981/26,981 m</div></td><td style="color:var(--green);font-weight:800">100%</td></tr>
+            <tr><td><strong>Line 2 (North)</strong></td><td><span style="color:var(--green);font-weight:700">✓ Done</span></td><td><div class="mb"><div style="width:93.1%;background:var(--blue-mid)"></div></div><div style="font-size:10px;color:var(--muted);margin-top:2px">25,909/27,830 m</div></td><td style="color:var(--blue);font-weight:800">93.1%</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:14px;padding:12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">400 SQ Inter-Array Cables</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="flex:1;background:var(--bg);border-radius:6px;height:9px;overflow:hidden"><div style="width:70%;height:100%;background:var(--blue-mid);border-radius:6px"></div></div>
+            <span style="font-size:12px;font-weight:700;color:var(--blue)">14/20 Laid</span>
+          </div>
+          <div style="margin-top:6px;font-size:11px;color:var(--muted)">6 lines remaining — Waiting</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔌 33 kV String Cables (800 SQ) — 11/11 Laid</div>
+        <table class="cable-table">
+          <thead><tr><th>String / Ref. WTG</th><th>Burial Progress</th><th>%</th></tr></thead>
+          <tbody>
+            <tr><td><strong>String 1</strong> / NW#64</td><td><div class="mb"><div style="width:82%;background:var(--green-mid)"></div></div></td><td style="color:var(--green);font-weight:800">82.0%</td></tr>
+            <tr><td><strong>String 2</strong> / NW#54</td><td><div class="mb"><div style="width:61.2%;background:var(--blue-mid)"></div></div></td><td style="color:var(--blue);font-weight:800">61.2%</td></tr>
+            <tr><td><strong>String 3</strong> / NW#53</td><td><div class="mb"><div style="width:15.7%;background:#ef4444"></div></div></td><td style="color:var(--red);font-weight:800">15.7%</td></tr>
+            <tr><td><strong>String 4</strong> / NW#62</td><td><div class="mb"><div style="width:26.5%;background:#d97706"></div></div></td><td style="color:var(--yellow);font-weight:800">26.5%</td></tr>
+            <tr><td><strong>String 5</strong> / NW#61</td><td><div class="mb"><div style="width:25.5%;background:#d97706"></div></div></td><td style="color:var(--yellow);font-weight:800">25.5%</td></tr>
+            <tr><td><strong>Strings 6–11</strong></td><td><div class="mb"><div style="width:0%"></div></div></td><td style="color:var(--muted);font-weight:700">Waiting</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARINE + MANPOWER -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">🌊 Marine Conditions — June 2026</div>
+      <div style="display:flex;gap:9px;margin-bottom:14px;flex-wrap:wrap">
+        <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:9px 16px;text-align:center;flex:1"><div style="font-size:24px;font-weight:800;color:var(--green)">4</div><div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase">Op Days</div></div>
+        <div style="background:#fff1f2;border:1px solid #fca5a5;border-radius:10px;padding:9px 16px;text-align:center;flex:1"><div style="font-size:24px;font-weight:800;color:var(--red)">1</div><div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase">No-Op</div></div>
+        <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:9px 16px;text-align:center;flex:1"><div style="font-size:24px;font-weight:800;color:#d97706">2</div><div style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase">Holiday</div></div>
+      </div>
+      <div class="cal-grid">
+        <div class="cal-dow">Sun</div><div class="cal-dow">Mon</div><div class="cal-dow">Tue</div><div class="cal-dow">Wed</div><div class="cal-dow">Thu</div><div class="cal-dow">Fri</div><div class="cal-dow">Sat</div>
+        <div class="cal-day op"><div class="cal-day-num">1</div><div>🚢</div><div class="cal-day-label" style="color:var(--green)">Operation</div><div class="cal-day-meta">1–7 m/s<br>0.2–0.3 m</div></div>
+        <div class="cal-day op"><div class="cal-day-num">2</div><div>🚢</div><div class="cal-day-label" style="color:var(--green)">Operation</div><div class="cal-day-meta">3–6 m/s<br>0.1–0.3 m</div></div>
+        <div class="cal-day holiday"><div class="cal-day-num">3</div><div>🏖</div><div class="cal-day-label" style="color:#d97706">Election</div><div class="cal-day-meta">1–4 m/s<br>0.1–0.2 m</div></div>
+        <div class="cal-day holiday"><div class="cal-day-num">4</div><div>🏖</div><div class="cal-day-label" style="color:#d97706">Election</div><div class="cal-day-meta">2–5 m/s<br>0.1–0.3 m</div></div>
+        <div class="cal-day noop"><div class="cal-day-num">5</div><div>⛔</div><div class="cal-day-label" style="color:var(--red)">No-Op</div><div class="cal-day-meta">4–7 m/s<br>0.2–0.8 m</div></div>
+        <div class="cal-day op"><div class="cal-day-num">6</div><div>🚢</div><div class="cal-day-label" style="color:var(--green)">Operation</div><div class="cal-day-meta">2–5 m/s<br>0.3–0.5 m</div></div>
+        <div class="cal-day op"><div class="cal-day-num">7</div><div>🚢</div><div class="cal-day-label" style="color:var(--green)">Operation</div><div class="cal-day-meta">2–5 m/s<br>0.3–0.5 m</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">👷 Offshore Manpower — Daily Attendance</div>
+      <div class="mp-grid">
+        <div class="mp-day"><div class="mp-date">1 Jun</div><div class="mp-num">85</div><div class="mp-pct">3.4%</div></div>
+        <div class="mp-day"><div class="mp-date">2 Jun</div><div class="mp-num">88</div><div class="mp-pct">3.6%</div></div>
+        <div class="mp-day"><div class="mp-date">3 Jun</div><div class="mp-num">98</div><div class="mp-pct">4.0%</div></div>
+        <div class="mp-day"><div class="mp-date">4 Jun</div><div class="mp-num">88</div><div class="mp-pct">3.6%</div></div>
+        <div class="mp-day"><div class="mp-date">5 Jun</div><div class="mp-num">86</div><div class="mp-pct">3.5%</div></div>
+        <div class="mp-day"><div class="mp-date">6 Jun</div><div class="mp-num">106</div><div class="mp-pct">4.3%</div></div>
+        <div class="mp-day"><div class="mp-date">7 Jun</div><div class="mp-num">84</div><div class="mp-pct">3.4%</div></div>
+      </div>
+      <div style="margin-top:10px;text-align:center;color:var(--muted);font-size:12px">Total workforce pool: <strong style="color:var(--text)">2,478</strong> personnel</div>
+      <div style="margin-top:18px">
+        <div class="card-title">🚢 Fleet WTG Installation Record</div>
+        <div class="fleet-row"><div><div style="font-size:14px;font-weight:700">HANSAN 1</div><div style="font-size:11px;color:var(--muted)">Offshore Platform</div></div><div style="font-size:28px;font-weight:800;color:var(--green)">12 <span style="font-size:12px;color:var(--muted);font-weight:500">units</span></div></div>
+        <div class="fleet-row"><div><div style="font-size:14px;font-weight:700">HANSAN 2</div><div style="font-size:11px;color:var(--muted)">WTIV</div></div><div style="font-size:28px;font-weight:800;color:var(--blue-mid)">10 <span style="font-size:12px;color:var(--muted);font-weight:500">units</span></div></div>
+        <div class="fleet-row"><div><div style="font-size:14px;font-weight:700">Hyundai Frontier</div><div style="font-size:11px;color:var(--muted)">Installation Vessel</div></div><div style="font-size:28px;font-weight:800;color:var(--purple)">5 <span style="font-size:12px;color:var(--muted);font-weight:500">units</span></div></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div class="footer">
+  <div class="footer-names">
+    <div class="footer-role"><span>Reported by</span><span>Rattanawan M. / Thanawat V. / Lee Donghyun</span></div>
+    <div class="footer-role"><span>Checked by</span><span>Pollawat K.</span></div>
+    <div class="footer-role"><span>Approved by</span><span>Paitool P.</span></div>
+  </div>
+  <div>Report date: 8 June 2026</div>
+</div>
+
+<!-- ═══════════════ JAVASCRIPT ═══════════════ -->
+<script>
+// ── S-CURVE ──────────────────────────────────────────────────────────────
+const labels = ['Jan 25','Feb 25','Mar 25','Apr 25','May 25','Jun 25','Jul 25','Aug 25','Sep 25','Oct 25','Nov 25','Dec 25','Jan 26','Feb 26','Mar 26','Apr 26','May 26','Jun 26','Jul 26','Aug 26','Sep 26','Oct 26','Nov 26','Dec 26'];
+const planned = [2,4,7,10,14,18,23,28,33,39,45,51,57,62,66,70,74,78,82,86,90,94,97,100];
+const actual  = [1,3,6,9,12,16,21,26,30,35,41,47,52,56,60,64,68,52.5,null,null,null,null,null,null];
+const forecast= [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,52.5,60,68,77,86,93,100];
+const todayIdx = 17;
+
+new Chart(document.getElementById('scurveChart').getContext('2d'), {
+  type:'line',
+  data:{labels,datasets:[
+    {label:'Planned',data:planned,borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,0.06)',borderWidth:2.5,pointRadius:ctx=>ctx.dataIndex===todayIdx?6:3,pointBackgroundColor:'#2563eb',fill:true,tension:0.4,order:3},
+    {label:'Actual',data:actual,borderColor:'#16a34a',backgroundColor:'rgba(22,163,74,0.08)',borderWidth:2.5,pointRadius:ctx=>actual[ctx.dataIndex]!==null?(ctx.dataIndex===todayIdx?8:4):0,pointBackgroundColor:'#16a34a',pointBorderColor:'#fff',pointBorderWidth:2,fill:true,tension:0.4,order:1},
+    {label:'Forecast',data:forecast,borderColor:'#d97706',borderWidth:2,borderDash:[6,4],pointRadius:ctx=>forecast[ctx.dataIndex]!==null&&ctx.dataIndex>todayIdx?3:0,pointBackgroundColor:'#d97706',fill:false,tension:0.4,order:2}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{backgroundColor:'#fff',borderColor:'#e1e8f0',borderWidth:1,titleColor:'#1a2332',bodyColor:'#6b7a8d',padding:10,callbacks:{label:ctx=>ctx.parsed.y===null?null:` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%`}}},
+    scales:{
+      x:{grid:{color:'#f0f4f8',drawBorder:false},ticks:{color:'#6b7a8d',font:{size:10},maxRotation:45},border:{display:false}},
+      y:{min:0,max:100,grid:{color:'#e8edf4',drawBorder:false},ticks:{color:'#6b7a8d',font:{size:11},callback:v=>v+'%',stepSize:10},border:{display:false}}
+    }
+  },
+  plugins:[{id:'todayLine',afterDraw(chart){
+    const m=chart.getDatasetMeta(0);if(!m.data[todayIdx])return;
+    const x=m.data[todayIdx].x,{top,bottom}=chart.chartArea,c=chart.ctx;
+    c.save();c.beginPath();c.setLineDash([5,4]);c.strokeStyle='#9ca3af';c.lineWidth=1.5;c.moveTo(x,top);c.lineTo(x,bottom);c.stroke();c.setLineDash([]);
+    c.fillStyle='#6b7a8d';c.font='10px system-ui,sans-serif';c.textAlign='center';c.fillText('Today',x,top-6);c.restore();
+  }}]
+});
+
+// ── WTG DATA ─────────────────────────────────────────────────────────────
+// Stages: [0=MP, 1=SQ, 2=SB, 3=TP, 4=KESCO_Sub, 5=Tower, 6=Nacelle, 7=HubBlade, 8=KESCO_Super]
+// Values:  0=planned, 1=inProgress, 2=complete
+
+const DONE=2, PROG=1, PLAN=0;
+
+function buildWTGData(){
+  const d={};
+  for(let i=1;i<=64;i++) d[i]=[PLAN,PLAN,PLAN,PLAN,PLAN,PLAN,PLAN,PLAN,PLAN];
+
+  // MP/SQ/SB done for all except NW55
+  for(let i=1;i<=64;i++){
+    if(i===55){ d[i][0]=PROG; } // MP in progress
+    else { d[i][0]=d[i][1]=d[i][2]=DONE; }
+  }
+
+  // TP done (38 WTGs) — installation-started + 11 extra
+  const tpDone=[1,2,3,4,5,6,7,8,9,10,11,12,13,22,29,31,32,40,41,42,43,46,47,48,49,51,52,53,54,56,57,58,59,60,61,62,63,64];
+  tpDone.forEach(n=>d[n][3]=DONE);
+
+  // KESCO Sub done (24 WTGs)
+  [1,13,22,29,40,41,42,46,47,48,49,51,52,53,54,56,57,58,59,60,61,62,63,64].forEach(n=>d[n][4]=DONE);
+
+  // Tower + Nacelle + Hub&Blade done (27 WTGs — installation started)
+  const instDone=[1,13,22,29,31,32,40,41,42,43,46,47,48,49,51,52,53,54,56,57,58,59,60,61,62,63,64];
+  instDone.forEach(n=>{ d[n][5]=d[n][6]=d[n][7]=DONE; });
+
+  // KESCO Super done (15 WTGs — in operation)
+  [1,46,47,48,53,54,56,57,58,59,60,61,62,63,64].forEach(n=>d[n][8]=DONE);
+  // Dynamic commissioning = KESCO Super in progress
+  // (already set to DONE for NW48 as 15th turbine)
+
+  return d;
+}
+const WTG = buildWTGData();
+
+// ── COMMISSIONING STATUS MAP ─────────────────────────────────────────────
+const commStatus = {
+  1:'In Operation',46:'In Operation',47:'In Operation',48:'In Operation',
+  53:'In Operation',54:'In Operation',56:'In Operation',57:'In Operation',
+  58:'In Operation',59:'In Operation',60:'In Operation',61:'In Operation',
+  62:'In Operation',63:'In Operation',64:'In Operation',
+  // 48 in operation
+  49:'Static Comm.',41:'Static Comm.',51:'Static Comm.',52:'Static Comm.',42:'Static Comm.',40:'Static Comm.',
+  43:'Waiting',
+  13:'Punchlist ⏳',22:'Punchlist ⏳',29:'Punchlist ⏳',31:'Punchlist ⏳',32:'Punchlist ⏳',
+};
+
+// ── TURBINE SVG ──────────────────────────────────────────────────────────
+function turbineSVG(mp,tp,tow,nac,blade){
+  const C={
+    done:'#a8e050', prog:'#00c8e0', plan:'#162d4e',
+    doneDark:'#7eb827', planDark:'#0e1e38'
+  };
+  const gc=(s)=>s===DONE?C.done:s===PROG?C.prog:C.plan;
+  const mpC=gc(mp), tpC=gc(tp), towC=gc(tow), nacC=gc(nac), blC=gc(blade);
+  return `<svg viewBox="0 0 90 148" xmlns="http://www.w3.org/2000/svg" width="72" height="118">
+    <defs>
+      <linearGradient id="wtr" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0d3a7a" stop-opacity="0.6"/>
+        <stop offset="100%" stop-color="#051020" stop-opacity="0.9"/>
+      </linearGradient>
+    </defs>
+    <!-- water -->
+    <rect x="0" y="96" width="90" height="52" fill="url(#wtr)"/>
+    <line x1="0" y1="96" x2="90" y2="96" stroke="#3399cc" stroke-width="1.2" stroke-dasharray="5,4" opacity="0.5"/>
+    <!-- foundation -->
+    <rect x="14" y="122" width="62" height="20" rx="4" fill="${mpC}" opacity="0.92"/>
+    <rect x="14" y="122" width="62" height="5" rx="4" fill="rgba(255,255,255,0.12)"/>
+    <!-- monopile submerged -->
+    <rect x="36" y="96" width="18" height="30" fill="${mpC}" opacity="0.85"/>
+    <!-- transition piece -->
+    <rect x="26" y="74" width="38" height="24" rx="3" fill="${tpC}" opacity="0.92"/>
+    <rect x="26" y="74" width="38" height="5" rx="3" fill="rgba(255,255,255,0.1)"/>
+    <!-- tower (trapezoid) -->
+    <polygon points="41,10 49,10 58,74 32,74" fill="${towC}" opacity="0.92"/>
+    <polygon points="41,10 43,10 52,74 41,74" fill="rgba(255,255,255,0.06)"/>
+    <!-- nacelle -->
+    <rect x="44" y="5" width="28" height="11" rx="3" fill="${nacC}" opacity="0.95"/>
+    <rect x="44" y="5" width="28" height="4" rx="3" fill="rgba(255,255,255,0.14)"/>
+    <!-- hub -->
+    <circle cx="46" cy="10.5" r="5.5" fill="${blC}" opacity="0.95"/>
+    <circle cx="46" cy="10.5" r="2.5" fill="rgba(255,255,255,0.25)"/>
+    <!-- blades -->
+    <ellipse cx="46" cy="10.5" rx="2.8" ry="22" fill="${blC}" opacity="0.88"/>
+    <ellipse cx="46" cy="10.5" rx="2.8" ry="22" transform="rotate(120 46 10.5)" fill="${blC}" opacity="0.88"/>
+    <ellipse cx="46" cy="10.5" rx="2.8" ry="22" transform="rotate(240 46 10.5)" fill="${blC}" opacity="0.88"/>
+    <!-- hub overlay -->
+    <circle cx="46" cy="10.5" r="4" fill="${blC}"/>
+  </svg>`;
+}
+
+// ── ACTIVITY GRID ─────────────────────────────────────────────────────────
+const activities=[
+  {name:'Monopile',     total:64,done:63,stageIdx:0},
+  {name:'Sandquilt',    total:64,done:63,stageIdx:1},
+  {name:'Stonebag',     total:64,done:63,stageIdx:2},
+  {name:'Trans. Piece', total:64,done:38,stageIdx:3},
+  {name:'KESCO (Sub)',  total:64,done:24,stageIdx:4},
+  {name:'Tower',        total:64,done:27,stageIdx:5},
+  {name:'Nacelle',      total:64,done:27,stageIdx:6},
+  {name:'Hub & Blade',  total:64,done:27,stageIdx:7},
+  {name:'KESCO (Super)',total:64,done:15,stageIdx:8},
+];
+
+function buildGrid(){
+  let h='<table class="agrid"><thead><tr>';
+  h+='<th class="ag-rowlabel" style="color:#5a8ab0;font-size:10px;text-align:right;padding-right:8px">WTG No.</th>';
+  h+='<th class="ag-stat ag-stat-hd">Total</th><th class="ag-stat ag-stat-hd">Progress</th><th class="ag-stat ag-stat-hd">Remain.</th><th class="ag-stat ag-stat-hd">Rate</th>';
+  for(let i=1;i<=64;i++) h+=`<th class="ag-wnum">${i}</th>`;
+  h+='</tr></thead><tbody>';
+
+  activities.forEach(act=>{
+    h+=`<tr>`;
+    h+=`<td class="ag-rowlabel">${act.name}</td>`;
+    h+=`<td class="ag-stat" style="color:#4a6a8a">${act.total}</td>`;
+    h+=`<td class="ag-stat ag-prog">${act.done}</td>`;
+    h+=`<td class="ag-stat ag-rem">${act.total-act.done}</td>`;
+    h+=`<td class="ag-stat ag-rate">${(act.done/act.total*100).toFixed(2)}%</td>`;
+    for(let w=1;w<=64;w++){
+      const s=WTG[w][act.stageIdx];
+      const cls=s===DONE?'cell-done':s===PROG?'cell-prog':'cell-plan';
+      h+=`<td class="ag-cell ${cls}"><div></div></td>`;
+    }
+    h+='</tr>';
+  });
+  h+='</tbody></table>';
+  document.getElementById('activityGrid').innerHTML=h;
+}
+
+// ── WTG CARDS ─────────────────────────────────────────────────────────────
+const stageNames=['Monopile','Sandquilt','Stonebag','Trans. Piece','KESCO (Sub)','Tower','Nacelle','Hub & Blade','KESCO (Super)'];
+
+function buildCards(){
+  const physIdx=[0,1,2,3,5,6,7]; // 7 physical stages for %
+  let h='';
+  for(let w=1;w<=64;w++){
+    const stages=WTG[w];
+    const physDone=physIdx.filter(i=>stages[i]===DONE).length;
+    const pct=Math.round(physDone/7*1000)/10;
+    let lastStage='Planned';
+    for(let i=8;i>=0;i--){ if(stages[i]===DONE){lastStage=stageNames[i];break;} }
+    if(stages[0]===PROG) lastStage='MP Starting';
+
+    const pctClass=pct===100?'p100':pct>0?'p50':'p0';
+    const svg=turbineSVG(stages[0],stages[3],stages[5],stages[6],stages[7]);
+    const statusTxt=commStatus[w]||lastStage;
+    const statusColor=commStatus[w]
+      ? (commStatus[w]==='In Operation'?'color:#a8e050'
+        :commStatus[w].includes('Comm')?'color:#7dd3fc'
+        :commStatus[w].includes('Punch')||commStatus[w]==='Waiting'?'color:#fbbf24'
+        :'color:#7aa3d0')
+      :'color:#4a6a8a';
+
+    h+=`<div class="wtg-card" title="NW#${w} — ${statusTxt}">
+      <div class="wtg-pct ${pctClass}">${pct}%</div>
+      <div class="wtg-svg-wrap">${svg}</div>
+      <div class="wtg-name">NW-${w}</div>
+      <div class="wtg-stage" style="${statusColor}">${statusTxt}</div>
+    </div>`;
+  }
+  document.getElementById('wtgCards').innerHTML=h;
+}
+
+buildGrid();
+buildCards();
+</script>
+</body>
+</html>

@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nakwol I — WTG Layout</title>
+<style>
+  :root {
+    --bg:#08152a; --surface:#0d1f38; --border:#1a3a60;
+    --text:#e2eaf8; --muted:#7aa3d0;
+    --green:#22c55e; --cyan:#38bdf8; --amber:#fbbf24;
+    --orange:#fb923c; --slate:#64748b; --red:#ef4444;
+    --blue:#3b82f6;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; min-height:100vh; }
+
+  .hdr { background:linear-gradient(135deg,#1d4ed8,#1e40af); padding:14px 24px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  .hdr h1 { font-size:16px; font-weight:700; color:#fff; }
+  .hdr .sub { font-size:12px; color:#bfdbfe; margin-top:2px; }
+  .nav-btn { background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:8px; padding:6px 14px; font-size:12px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; }
+  .nav-btn:hover { background:rgba(255,255,255,.25); }
+
+  .controls { display:flex; align-items:center; gap:10px; padding:10px 20px; background:var(--surface); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .view-tab { padding:5px 14px; border-radius:14px; font-size:12px; font-weight:600; cursor:pointer; border:1px solid; transition:.2s; }
+  .view-tab.active { background:#22c55e; color:#0a1f05; border-color:#22c55e; }
+  .view-tab:not(.active) { background:transparent; color:var(--muted); border-color:var(--border); }
+  .view-tab:not(.active):hover { border-color:#22c55e; color:#22c55e; }
+  .ctrl-sep { width:1px; height:20px; background:var(--border); }
+  .ctrl-label { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+  .badge { font-size:10px; padding:2px 8px; border-radius:8px; font-weight:700; }
+
+  .legend { display:flex; gap:14px; flex-wrap:wrap; padding:8px 20px; background:var(--surface); border-bottom:1px solid var(--border); }
+  .leg-item { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--muted); }
+  .leg-dot { width:11px; height:11px; border-radius:50%; flex-shrink:0; }
+  .leg-line { width:22px; height:3px; border-radius:2px; flex-shrink:0; }
+
+  .svg-wrap { overflow:auto; background:var(--bg); display:flex; justify-content:center; }
+  svg#map { display:block; cursor:grab; }
+  svg#map:active { cursor:grabbing; }
+
+  #tooltip { position:fixed; background:#0c1e36; border:1px solid #1e4080; border-radius:10px; padding:11px 13px; font-size:12px; pointer-events:none; display:none; max-width:210px; box-shadow:0 8px 24px rgba(0,0,0,.5); z-index:100; }
+  #tooltip .tt-title { font-size:14px; font-weight:800; color:#e2eaf8; margin-bottom:5px; }
+  #tooltip .tt-row { display:flex; justify-content:space-between; gap:10px; margin-bottom:2px; color:#7aa3d0; }
+  #tooltip .tt-val { font-weight:700; color:#e2eaf8; }
+
+  .infobar { padding:8px 20px; background:var(--surface); border-top:1px solid var(--border); display:flex; gap:18px; flex-wrap:wrap; font-size:11px; color:var(--muted); }
+  .infobar strong { color:var(--text); }
+
+  #coord-note { padding:5px 20px; background:#0c2340; font-size:10px; color:#4a7aaa; border-bottom:1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <h1>⚡ Nakwol I — WTG Geographic Layout</h1>
+    <div class="sub">Real UTM Coordinates (Zone 47N) · As of 7 Jun 2026 · 64 WTGs · 11 Strings</div>
+  </div>
+  <a href="weekly_report_dashboard.html" class="nav-btn">← Dashboard</a>
+</div>
+
+<div id="coord-note">📐 Positions from drawing 2022-12-SH-SPC-001 · UTM WGS84 Zone 47N · Scale accurate</div>
+
+<div class="controls">
+  <span class="ctrl-label">Show</span>
+  <button class="view-tab active" onclick="setView('construction',this)">🏗 Construction</button>
+  <button class="view-tab" onclick="setView('cable',this)">🔌 Cable</button>
+  <div class="ctrl-sep"></div>
+  <span class="ctrl-label">Labels</span>
+  <button class="view-tab active" id="labelBtn" onclick="toggleLabels(this)">WTG No.</button>
+  <div class="ctrl-sep"></div>
+  <span class="ctrl-label">Zoom</span>
+  <button class="nav-btn" onclick="zoom(1.25)" style="padding:3px 10px;font-size:14px">+</button>
+  <button class="nav-btn" onclick="zoom(0.8)"  style="padding:3px 10px;font-size:14px">−</button>
+  <button class="nav-btn" onclick="resetView()" style="padding:3px 9px;font-size:11px">Fit</button>
+</div>
+
+<div class="legend" id="leg-construction">
+  <div class="leg-item"><div class="leg-dot" style="background:#22c55e"></div>In Operation (15)</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#38bdf8"></div>Commissioning (8)</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#fbbf24"></div>Punchlist (5)</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#fb923c"></div>TP Installed (11)</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#475569"></div>Foundation (24)</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#60a5fa;outline:2px dashed #60a5fa;outline-offset:1px"></div>MP In Progress (1)</div>
+  <div class="leg-item" style="margin-left:auto"><div class="leg-line" style="background:#f97316"></div>800SQ feeder</div>
+  <div class="leg-item"><div class="leg-line" style="background:#3b82f6"></div>400SQ laid</div>
+  <div class="leg-item"><div class="leg-line" style="background:#93c5fd;background:repeating-linear-gradient(90deg,#93c5fd 0,#93c5fd 4px,transparent 4px,transparent 8px)"></div>400SQ waiting</div>
+</div>
+<div class="legend" id="leg-cable" style="display:none">
+  <div class="leg-item"><div class="leg-line" style="background:#dc2626;height:5px"></div>800SQ buried &gt;70%</div>
+  <div class="leg-item"><div class="leg-line" style="background:#ef4444;height:4px;opacity:.6"></div>800SQ partial</div>
+  <div class="leg-item"><div class="leg-line" style="background:#fca5a5;height:3px;opacity:.5"></div>800SQ waiting</div>
+  <div class="leg-item"><div class="leg-line" style="background:#3b82f6"></div>400SQ laid</div>
+  <div class="leg-item"><div class="leg-line" style="background:repeating-linear-gradient(90deg,#93c5fd 0,#93c5fd 5px,transparent 5px,transparent 10px);height:2px"></div>400SQ waiting</div>
+</div>
+
+<div class="svg-wrap" id="svgWrap">
+  <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<div class="infobar">
+  <div><strong>🟢 In Operation:</strong> 15</div>
+  <div><strong>🔵 Commissioning:</strong> 8</div>
+  <div><strong>🟡 Punchlist:</strong> 5</div>
+  <div><strong>🟠 TP Installed:</strong> 11</div>
+  <div><strong>⚫ Foundation:</strong> 24</div>
+  <div><strong>🔵 MP In-Progress:</strong> 1 (NW55)</div>
+  <div style="margin-left:auto">Hover WTG for details · Scroll or pinch to zoom</div>
+</div>
+
+<div id="tooltip">
+  <div class="tt-title" id="tt-name"></div>
+  <div id="tt-badge" style="margin-bottom:7px"></div>
+  <div class="tt-row"><span>String</span><span class="tt-val" id="tt-str"></span></div>
+  <div class="tt-row"><span>Status</span><span class="tt-val" id="tt-stat"></span></div>
+  <div class="tt-row"><span>TP Installed</span><span class="tt-val" id="tt-tp"></span></div>
+  <div class="tt-row"><span>WTG Installed</span><span class="tt-val" id="tt-inst"></span></div>
+  <div class="tt-row"><span>KESCO Super</span><span class="tt-val" id="tt-kesco"></span></div>
+  <div class="tt-row"><span>Easting</span><span class="tt-val" id="tt-e"></span></div>
+  <div class="tt-row"><span>Northing</span><span class="tt-val" id="tt-n"></span></div>
+</div>
+
+<script>
+// ── REAL UTM COORDINATES (Zone 47N, WGS84) from drawing 2022-12-SH-SPC-001 ──
+const COORDS = {
+   1:{e:237969,n:3913381},  2:{e:238444,n:3922676},  3:{e:239044,n:3922749},
+   4:{e:239638,n:3922745},  5:{e:240522,n:3922618},  6:{e:237701,n:3921597},
+   7:{e:238381,n:3921585},  8:{e:239045,n:3921550},  9:{e:239736,n:3921554},
+  10:{e:240386,n:3921575}, 11:{e:241057,n:3921569}, 12:{e:241702,n:3921584},
+  13:{e:242350,n:3921588}, 14:{e:237529,n:3920205}, 15:{e:238240,n:3920202},
+  16:{e:238947,n:3920195}, 17:{e:239649,n:3920191}, 18:{e:240336,n:3920196},
+  19:{e:240976,n:3920201}, 20:{e:241640,n:3920204}, 21:{e:242282,n:3920206},
+  22:{e:242928,n:3920207}, 23:{e:243528,n:3920204}, 24:{e:237346,n:3918826},
+  25:{e:237925,n:3918806}, 26:{e:238479,n:3918777}, 27:{e:240176,n:3918809},
+  28:{e:240786,n:3918805}, 29:{e:241485,n:3918792}, 30:{e:242148,n:3918799},
+  31:{e:242796,n:3918808}, 32:{e:243359,n:3918799}, 33:{e:236232,n:3917402},
+  34:{e:236873,n:3917415}, 35:{e:237534,n:3917418}, 36:{e:238172,n:3917411},
+  37:{e:238944,n:3917204}, 38:{e:239496,n:3917204}, 39:{e:240146,n:3917205},
+  40:{e:240783,n:3917206}, 41:{e:241424,n:3917420}, 42:{e:242075,n:3917404},
+  43:{e:242688,n:3917403}, 44:{e:235090,n:3915845}, 45:{e:235773,n:3915822},
+  46:{e:236464,n:3915832}, 47:{e:237155,n:3915834}, 48:{e:237856,n:3915831},
+  49:{e:238550,n:3915829}, 50:{e:239221,n:3915830}, 51:{e:239864,n:3915815},
+  52:{e:240541,n:3915828}, 53:{e:241239,n:3915826}, 54:{e:241950,n:3915823},
+  55:{e:236166,n:3914401}, 56:{e:236799,n:3914382}, 57:{e:237440,n:3914368},
+  58:{e:238119,n:3914363}, 59:{e:238780,n:3914358}, 60:{e:239441,n:3914346},
+  61:{e:240097,n:3914358}, 62:{e:240766,n:3914396}, 63:{e:238669,n:3913191},
+  64:{e:240480,n:3913246}
+};
+
+// ── CABLE STRINGS (OSS → WTGs in chain order) ──
+const STRINGS = [
+  {id:1,  burialPct:81.96, wtgs:[64,43,32,23]},
+  {id:2,  burialPct:61.18, wtgs:[54,42,31,22]},
+  {id:3,  burialPct:15.71, wtgs:[53,41,29,21]},
+  {id:4,  burialPct:26.47, wtgs:[62,40,28,20]},
+  {id:5,  burialPct:25.52, wtgs:[61,52,30,19]},
+  {id:6,  burialPct:0,     wtgs:[60,50,51,18]},
+  {id:7,  burialPct:0,     wtgs:[59,49,26,17]},
+  {id:8,  burialPct:0,     wtgs:[58,48,36,16]},
+  {id:9,  burialPct:0,     wtgs:[57,47,35,15]},
+  {id:10, burialPct:0,     wtgs:[56,46,45,44]},
+  {id:11, burialPct:0,     wtgs:[63,1,55,33]},
+];
+
+// Additional inter-WTG 400SQ links from report (within strings, not listed above)
+const EXTRA_LINKS = [
+  // String 1 connections from report
+  {from:43,to:32,status:'waiting'},{from:32,to:23,status:'waiting'},
+  // String 2
+  {from:42,to:31,status:'waiting'},{from:31,to:22,status:'waiting'},
+  // String 3
+  {from:41,to:29,status:'waiting'},{from:29,to:21,status:'waiting'},
+  // Inter-row laterals (confirmed from weekly report)
+  {from:53,to:41,status:'laid'},{from:54,to:42,status:'laid'},
+  {from:60,to:50,status:'laid'},{from:50,to:51,status:'laid'},
+  {from:61,to:52,status:'laid'},
+  {from:59,to:49,status:'laid'},
+  {from:58,to:48,status:'laid'},{from:48,to:36,status:'laid'},
+  {from:57,to:47,status:'laid'},{from:47,to:35,status:'laid'},
+  {from:56,to:46,status:'laid'},{from:46,to:45,status:'laid'},
+  {from:63,to:1, status:'laid'},{from:1, to:55,status:'laid'},
+  {from:62,to:40,status:'waiting'},{from:40,to:28,status:'waiting'},
+  {from:64,to:43,status:'waiting'},
+];
+
+// ── STATUS DATA ──
+const IN_OP     = new Set([1,46,47,48,53,54,56,57,58,59,60,61,62,63,64]);
+const STAT_COMM = new Set([40,41,42,43,49,51,52]);
+const WAIT_PL   = new Set([13,22,29,31,32]);
+const TP_INST   = new Set([2,3,4,5,6,7,8,9,10,11,12,27,28,30]);
+const MP_PROG   = new Set([55]);
+
+// TP done set
+const TP_DONE   = new Set([1,2,3,4,5,6,7,8,9,10,11,12,13,22,27,28,29,30,31,32,
+                            40,41,42,43,46,47,48,49,51,52,53,54,56,57,58,59,60,61,62,63,64]);
+const INST_DONE = new Set([1,13,22,29,31,32,40,41,42,43,46,47,48,49,51,52,53,54,
+                            56,57,58,59,60,61,62,63,64]);
+const KESCO_S   = new Set([1,46,47,48,53,54,56,57,58,59,60,61,62,63,64]);
+
+// WTG → string lookup
+const WTG_STRING = {};
+STRINGS.forEach(s => s.wtgs.forEach(w => WTG_STRING[w] = s.id));
+
+function getStatus(n) {
+  if (IN_OP.has(n))     return {key:'op',    label:'In Operation',  color:'#22c55e', bg:'#14532d', text:'#22c55e'};
+  if (STAT_COMM.has(n)) return {key:'comm',  label:'Commissioning', color:'#38bdf8', bg:'#0c4a6e', text:'#38bdf8'};
+  if (WAIT_PL.has(n))   return {key:'wait',  label:'Punchlist ⏳', color:'#fbbf24', bg:'#451a03', text:'#fbbf24'};
+  if (TP_INST.has(n))   return {key:'tp',    label:'TP Installed',  color:'#fb923c', bg:'#431407', text:'#fb923c'};
+  if (MP_PROG.has(n))   return {key:'mp',    label:'MP In-Progress',color:'#60a5fa', bg:'#1e3a5f', text:'#60a5fa'};
+  return                       {key:'found', label:'Foundation',     color:'#475569', bg:'#1e293b', text:'#94a3b8'};
+}
+
+// ── SVG PROJECTION ──
+// Compute bounds from coordinates
+const eastings  = Object.values(COORDS).map(c=>c.e);
+const northings = Object.values(COORDS).map(c=>c.n);
+const E_MIN = Math.min(...eastings) - 300;
+const E_MAX = Math.max(...eastings) + 300;
+const N_MIN = Math.min(...northings) - 300;
+const N_MAX = Math.max(...northings) + 300;
+
+// OSS estimated position (centroid of string-head WTGs, slightly south)
+const OSS_E = 239200, OSS_N = 3912400;
+
+const PAD = 50;
+const SVG_W = 980, SVG_H = 1100;
+
+function toSVG(e, n) {
+  const scaleE = (SVG_W - PAD*2) / (E_MAX - E_MIN);
+  const scaleN = (SVG_H - PAD*2) / (N_MAX - N_MIN + 800);
+  const scale  = Math.min(scaleE, scaleN);
+  return {
+    x: PAD + (e - E_MIN) * scale,
+    y: (SVG_H - PAD) - (n - N_MIN) * scale
+  };
+}
+
+// ── VIEW STATE ──
+let currentView = 'construction';
+let showLabels  = true;
+let svgScale    = 1;
+let svgTx       = 0, svgTy = 0;
+let isDragging  = false, dragStartX, dragStartY, startTx, startTy;
+
+function render() {
+  const svg = document.getElementById('map');
+  svg.setAttribute('viewBox', `0 0 ${SVG_W} ${SVG_H}`);
+  svg.setAttribute('width',  SVG_W);
+  svg.setAttribute('height', SVG_H);
+
+  let h = `<defs>
+    <radialGradient id="sea" cx="50%" cy="60%" r="70%">
+      <stop offset="0%" stop-color="#0e2a50"/>
+      <stop offset="100%" stop-color="#060e1a"/>
+    </radialGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="${SVG_W}" height="${SVG_H}" fill="url(#sea)"/>`;
+
+  // Grid lines (light, every 1000m)
+  const scaleE = (SVG_W-PAD*2)/(E_MAX-E_MIN);
+  const scaleN = (SVG_H-PAD*2)/(N_MAX-N_MIN+800);
+  const sc = Math.min(scaleE,scaleN);
+  for (let e = Math.ceil(E_MIN/1000)*1000; e <= E_MAX; e+=1000) {
+    const x = PAD+(e-E_MIN)*sc;
+    h += `<line x1="${x.toFixed(1)}" y1="${PAD}" x2="${x.toFixed(1)}" y2="${SVG_H-PAD}" stroke="#112238" stroke-width="1"/>`;
+    h += `<text x="${x.toFixed(1)}" y="${SVG_H-PAD+14}" font-size="9" fill="#1a3a60" text-anchor="middle">${(e/1000).toFixed(0)}k</text>`;
+  }
+  for (let n = Math.ceil(N_MIN/1000)*1000; n <= N_MAX+800; n+=1000) {
+    const y = (SVG_H-PAD)-(n-N_MIN)*sc;
+    h += `<line x1="${PAD}" y1="${y.toFixed(1)}" x2="${SVG_W-PAD}" y2="${y.toFixed(1)}" stroke="#112238" stroke-width="1"/>`;
+    h += `<text x="${PAD-4}" y="${y.toFixed(1)}" font-size="9" fill="#1a3a60" text-anchor="end" dominant-baseline="middle">${(n/1000).toFixed(0)}k</text>`;
+  }
+
+  // ── 800SQ feeder cables (OSS → first WTG in each string) ──
+  const ossP = toSVG(OSS_E, OSS_N);
+  STRINGS.forEach(s => {
+    const firstP = toSVG(COORDS[s.wtgs[0]].e, COORDS[s.wtgs[0]].n);
+    let color, opacity, dash, width;
+    if (currentView === 'cable') {
+      if (s.burialPct >= 70)      { color='#dc2626'; opacity=1;   dash=''; width=4; }
+      else if (s.burialPct > 0)   { color='#ef4444'; opacity=0.7; dash=''; width=3.5; }
+      else                        { color='#fca5a5'; opacity=0.4; dash='8,5'; width=2.5; }
+    } else {
+      color='#f97316'; opacity=0.8; dash=''; width=3;
+    }
+    const da = dash ? `stroke-dasharray="${dash}"` : '';
+    h += `<line x1="${ossP.x.toFixed(1)}" y1="${ossP.y.toFixed(1)}"
+      x2="${firstP.x.toFixed(1)}" y2="${firstP.y.toFixed(1)}"
+      stroke="${color}" stroke-width="${width}" opacity="${opacity}" ${da} stroke-linecap="round"/>`;
+
+    if (currentView==='cable' && s.burialPct > 0) {
+      const mx=(ossP.x+firstP.x)/2, my=(ossP.y+firstP.y)/2;
+      h += `<text x="${mx.toFixed(1)}" y="${(my-4).toFixed(1)}" font-size="8" fill="#fca5a5" text-anchor="middle" font-weight="700">${s.burialPct}%</text>`;
+    }
+  });
+
+  // ── 400SQ inter-WTG links ──
+  const drawnLinks = new Set();
+  EXTRA_LINKS.forEach(lk => {
+    const key = [lk.from,lk.to].sort((a,b)=>a-b).join('-');
+    if (drawnLinks.has(key)) return;
+    drawnLinks.add(key);
+    const p1 = toSVG(COORDS[lk.from].e, COORDS[lk.from].n);
+    const p2 = toSVG(COORDS[lk.to].e,   COORDS[lk.to].n);
+    let color, opacity, dash, width;
+    if (currentView==='cable') {
+      if (lk.status==='laid')    { color='#3b82f6'; opacity=0.9; dash=''; width=2.5; }
+      else                       { color='#93c5fd'; opacity=0.5; dash='6,4'; width=2; }
+    } else {
+      if (lk.status==='laid')    { color='#3b82f6'; opacity=0.75; dash=''; width=2; }
+      else                       { color='#93c5fd'; opacity=0.4; dash='5,4'; width=1.5; }
+    }
+    const da = dash ? `stroke-dasharray="${dash}"` : '';
+    h += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}"
+      x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"
+      stroke="${color}" stroke-width="${width}" opacity="${opacity}" ${da}
+      stroke-linecap="round"/>`;
+  });
+
+  // ── WTG nodes ──
+  for (let n=1; n<=64; n++) {
+    const c = COORDS[n];
+    if (!c) continue;
+    const p = toSVG(c.e, c.n);
+    const st = getStatus(n);
+    const R = 14;
+    const dimmed = currentView==='cable';
+
+    if (st.key==='op' && !dimmed) {
+      h += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="19" fill="${st.color}" opacity="0.13"/>`;
+    }
+
+    h += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${R}"
+      fill="${st.color}" fill-opacity="${dimmed?0.2:0.95}"
+      stroke="${st.color}" stroke-width="${dimmed?1:2}"
+      class="wtg" data-n="${n}" style="cursor:pointer"/>`;
+
+    if (showLabels) {
+      h += `<text x="${p.x.toFixed(1)}" y="${(p.y+4).toFixed(1)}"
+        font-size="${n>=10?9:10}" font-weight="800"
+        fill="${dimmed ? st.color : (st.key==='found'||st.key==='tp'||st.key==='mp' ? '#e2eaf8' : '#051a05')}"
+        text-anchor="middle" pointer-events="none">${n}</text>`;
+    }
+  }
+
+  // ── OSS symbol ──
+  h += `<rect x="${(ossP.x-22).toFixed(1)}" y="${(ossP.y-13).toFixed(1)}" width="44" height="26" rx="5"
+    fill="#1d4ed8" stroke="#60a5fa" stroke-width="2"/>`;
+  h += `<text x="${ossP.x.toFixed(1)}" y="${(ossP.y+5).toFixed(1)}" font-size="10" font-weight="800"
+    fill="#fff" text-anchor="middle">OSS</text>`;
+  h += `<text x="${ossP.x.toFixed(1)}" y="${(ossP.y+20).toFixed(1)}" font-size="8"
+    fill="#60a5fa" text-anchor="middle">(est.)</text>`;
+
+  // ── Scale bar ──
+  const km1_px = 1000 * sc; // pixels per 1km
+  const sbX = SVG_W-PAD-km1_px, sbY = SVG_H-PAD+28;
+  h += `<line x1="${sbX.toFixed(1)}" y1="${sbY}" x2="${(sbX+km1_px).toFixed(1)}" y2="${sbY}" stroke="#3b82f6" stroke-width="2"/>`;
+  h += `<line x1="${sbX.toFixed(1)}" y1="${sbY-4}" x2="${sbX.toFixed(1)}" y2="${sbY+4}" stroke="#3b82f6" stroke-width="2"/>`;
+  h += `<line x1="${(sbX+km1_px).toFixed(1)}" y1="${sbY-4}" x2="${(sbX+km1_px).toFixed(1)}" y2="${sbY+4}" stroke="#3b82f6" stroke-width="2"/>`;
+  h += `<text x="${(sbX+km1_px/2).toFixed(1)}" y="${sbY-6}" font-size="9" fill="#3b82f6" text-anchor="middle">1 km</text>`;
+
+  // ── North arrow ──
+  h += `<text x="${PAD+18}" y="${PAD+20}" font-size="22" fill="#60a5fa" text-anchor="middle" font-weight="900">↑</text>`;
+  h += `<text x="${PAD+18}" y="${PAD+33}" font-size="9" fill="#60a5fa" text-anchor="middle" font-weight="700">N</text>`;
+
+  svg.innerHTML = h;
+
+  // Attach events
+  svg.querySelectorAll('.wtg').forEach(el => {
+    el.addEventListener('mouseenter', showTT);
+    el.addEventListener('mousemove',  moveTT);
+    el.addEventListener('mouseleave', hideTT);
+  });
+}
+
+// ── TOOLTIP ──────────────────────────────────────────────────────────
+function showTT(e) {
+  const n = parseInt(e.target.getAttribute('data-n'));
+  const c = COORDS[n];
+  const st = getStatus(n);
+  document.getElementById('tt-name').textContent = `NW-${n}`;
+  document.getElementById('tt-badge').innerHTML = `<span style="background:${st.bg};color:${st.text};padding:2px 8px;border-radius:8px;font-size:10px;font-weight:700">${st.label}</span>`;
+  document.getElementById('tt-str').textContent  = WTG_STRING[n] ? `String ${WTG_STRING[n]}` : '—';
+  document.getElementById('tt-stat').textContent = st.label;
+  document.getElementById('tt-tp').textContent   = TP_DONE.has(n)   ? '✓ Done' : MP_PROG.has(n) ? '⏳ In-Progress' : '—';
+  document.getElementById('tt-inst').textContent = INST_DONE.has(n) ? '✓ Complete' : '—';
+  document.getElementById('tt-kesco').textContent= KESCO_S.has(n)   ? '✓ Approved' : '—';
+  document.getElementById('tt-e').textContent    = c.e.toLocaleString();
+  document.getElementById('tt-n').textContent    = c.n.toLocaleString();
+  document.getElementById('tooltip').style.display = 'block';
+  moveTT(e);
+}
+function moveTT(e) {
+  const tt = document.getElementById('tooltip');
+  let x = e.clientX+14, y = e.clientY-10;
+  if (x+215 > window.innerWidth)  x = e.clientX-220;
+  if (y+180 > window.innerHeight) y = e.clientY-185;
+  tt.style.left = x+'px'; tt.style.top = y+'px';
+}
+function hideTT() { document.getElementById('tooltip').style.display='none'; }
+
+// ── VIEW / CONTROLS ────────────────────────────────────────────────────
+function setView(v, btn) {
+  currentView = v;
+  document.querySelectorAll('.view-tab').forEach(b => {
+    if(b===btn||b===document.getElementById('labelBtn')) return;
+    b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  document.getElementById('leg-construction').style.display = v==='cable' ? 'none' : 'flex';
+  document.getElementById('leg-cable').style.display        = v==='cable' ? 'flex' : 'none';
+  render();
+}
+
+function toggleLabels(btn) {
+  showLabels = !showLabels;
+  btn.classList.toggle('active', showLabels);
+  btn.textContent = showLabels ? 'WTG No.' : 'No Labels';
+  render();
+}
+
+function zoom(factor) {
+  svgScale = Math.max(0.5, Math.min(4, svgScale * factor));
+  applyTransform();
+}
+function resetView() { svgScale=1; svgTx=0; svgTy=0; applyTransform(); }
+function applyTransform() {
+  const svg = document.getElementById('map');
+  svg.style.transform = `translate(${svgTx}px,${svgTy}px) scale(${svgScale})`;
+  svg.style.transformOrigin = 'top left';
+}
+
+// Drag to pan
+const wrap = document.getElementById('svgWrap');
+wrap.addEventListener('mousedown', e => {
+  isDragging=true; dragStartX=e.clientX; dragStartY=e.clientY;
+  startTx=svgTx; startTy=svgTy; e.preventDefault();
+});
+wrap.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  svgTx = startTx + (e.clientX-dragStartX);
+  svgTy = startTy + (e.clientY-dragStartY);
+  applyTransform();
+});
+wrap.addEventListener('mouseup', ()=>isDragging=false);
+wrap.addEventListener('mouseleave', ()=>isDragging=false);
+wrap.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom(e.deltaY < 0 ? 1.1 : 0.9);
+}, {passive:false});
+
+// Touch pinch-zoom
+let lastTouchDist = null;
+wrap.addEventListener('touchstart', e => {
+  if (e.touches.length===2) {
+    lastTouchDist = Math.hypot(e.touches[0].clientX-e.touches[1].clientX,
+                               e.touches[0].clientY-e.touches[1].clientY);
+  }
+}, {passive:true});
+wrap.addEventListener('touchmove', e => {
+  if (e.touches.length===2 && lastTouchDist) {
+    const dist = Math.hypot(e.touches[0].clientX-e.touches[1].clientX,
+                            e.touches[0].clientY-e.touches[1].clientY);
+    zoom(dist/lastTouchDist);
+    lastTouchDist = dist;
+  }
+}, {passive:true});
+
+// ── INIT ──────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
